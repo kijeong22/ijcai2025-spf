@@ -46,7 +46,7 @@ class Backtest():
         Returns:
             dict: Performance metrics including total return, Sharpe ratio, and MDD.
         """
-        ground_truth = pd.concat([gts[key]['trend_return'] for key in gts.keys()], axis=1)
+        ground_truth = pd.concat([gts[key]['next_session_return'] for key in gts.keys()], axis=1)
         ground_truth.columns = gts.keys()
 
         # Ensure predictions and ground_truths have the same structure
@@ -63,8 +63,11 @@ class Backtest():
             top_k_indices = rank_pre[-self.top_k:] # Select indices of top-K predictions
 
             # Backtesting for top-k
-            real_ret_rat_top_k = np.sum(ground_truth_row[top_k_indices]) / self.top_k
-            self.bt_long += real_ret_rat_top_k
+            selected_returns = ground_truth_row[top_k_indices]
+            if not np.isfinite(selected_returns).all():
+                raise ValueError(f"Missing next-session return for a selected holding on {date}")
+            real_ret_rat_top_k = selected_returns.mean()
+            self.bt_long *= 1 + real_ret_rat_top_k
             self.sharpe_li.append(real_ret_rat_top_k)
             self.cumulative_returns.append(self.bt_long)
 

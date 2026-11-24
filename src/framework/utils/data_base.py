@@ -150,12 +150,16 @@ class DataLoadBase():
 
             if idx == 0:
                 max_data_trade_index = data.index
+            close = data["close"].reindex(max_data_trade_index)
+            next_session_return = close.shift(-1) / close - 1
             data = self.fill_missing_data(data, max_data_trade_index)
         
             df, df_x, _ = self.preprocess_data(data)
             df = df.iloc[self.his_window:]
             df_x = df_x.to_numpy()
-            gts[sym] = df[["open", "high", "low", "close", "volume", "trend_return"]]
+            gts[sym] = df[["open", "high", "low", "close", "volume", "trend_return"]].assign(
+                next_session_return=next_session_return
+            )
             input_data = np.array([df_x[i: i + self.his_window] for i in range(len(df_x) - self.his_window)])
             inputs.append(input_data)
         num_sample = inputs[0].shape[0]
