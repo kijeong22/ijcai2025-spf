@@ -35,13 +35,12 @@ class Backtest():
 
     def backtesting(self, predictions, gts):
         """
-        Evaluate returns, Sharpe ratio, and MDD for a specific phase where both predictions
-        and ground truths are in DataFrame format.
+        Evaluate a daily rebalanced top-K portfolio over one phase.
         
         Args:
             predictions (pd.DataFrame): Predicted values for all stocks in the phase (index: date, columns: tickers).
-            ground_truths (pd.DataFrame): Actual values for all stocks in the phase (index: date, columns: tickers).
-            top_k (int): Number of top stocks to consider for evaluation.
+            gts (dict): Per-ticker frames with the close-to-next-close return
+                in next_session_return, indexed by the selection date.
             
         Returns:
             dict: Performance metrics including total return, Sharpe ratio, and MDD.
@@ -66,7 +65,7 @@ class Backtest():
             selected_returns = ground_truth_row[top_k_indices]
             if not np.isfinite(selected_returns).all():
                 raise ValueError(f"Missing next-session return for a selected holding on {date}")
-            real_ret_rat_top_k = selected_returns.mean()
+            real_ret_rat_top_k = selected_returns.sum() / self.top_k
             self.bt_long *= 1 + real_ret_rat_top_k
             self.sharpe_li.append(real_ret_rat_top_k)
             self.cumulative_returns.append(self.bt_long)

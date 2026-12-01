@@ -16,9 +16,13 @@ def add_month_to_string_time(str_date, months=1):
     new_date = add_month(date, months=months)
     return new_date.strftime("%Y-%m-%d")
 
+def load_data_baseline():
+    return np.load("../data/sp500/baseline_data_sp500.npy", allow_pickle=True).item()
+
 def get_data_baseline(symbol, start_date, end_date, lookback=0, lookforward=0):
-    data_baseline = np.load("../data/sp500/baseline_data_sp500.npy", allow_pickle=True).item()
-    df = data_baseline[symbol]
+    return slice_data_baseline(load_data_baseline()[symbol], start_date, end_date, lookback, lookforward)
+
+def slice_data_baseline(df, start_date, end_date, lookback=0, lookforward=0):
     mask = (df.index >= start_date) & (df.index <= end_date)
     df_data = df.loc[mask]
     if lookback:
