@@ -1,5 +1,5 @@
 import numpy as np
-from utils.common import get_data_baseline
+from utils.common import load_data_baseline, slice_data_baseline
 import utils.indicators as indi
 import os
 
@@ -143,19 +143,25 @@ class DataLoadBase():
     def gen_backtest_data(self, start_date, end_date):
         gts = {}
         inputs = []
-        # inputs_storage = {}
+        baseline = load_data_baseline()
+        sessions = baseline[self.symbols[0]].index
         for idx, sym in enumerate(self.symbols):
-            data = get_data_baseline(sym, start_date, end_date, self.his_window + self.max_slow_period + 5, self.n_step_ahead)
-            # inputs_storage[sym] = data
+            raw = baseline[sym]
+            data = slice_data_baseline(raw, start_date, end_date, self.his_window + self.max_slow_period + 5, self.n_step_ahead)
 
             if idx == 0:
                 max_data_trade_index = data.index
+            # Price the holding before feature preprocessing can drop or interpolate a quote.
+            close = raw["close"].astype(float).reindex(sessions)
+            next_session_return = close.shift(-1) / close - 1
             data = self.fill_missing_data(data, max_data_trade_index)
         
             df, df_x, _ = self.preprocess_data(data)
             df = df.iloc[self.his_window:]
             df_x = df_x.to_numpy()
-            gts[sym] = df[["open", "high", "low", "close", "volume", "trend_return"]]
+            gts[sym] = df[["open", "high", "low", "close", "volume", "trend_return"]].assign(
+                next_session_return=next_session_return
+            )
             input_data = np.array([df_x[i: i + self.his_window] for i in range(len(df_x) - self.his_window)])
             inputs.append(input_data)
         num_sample = inputs[0].shape[0]
